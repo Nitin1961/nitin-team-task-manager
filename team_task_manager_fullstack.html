@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TaskFlow</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0d0f14;
+    --bg2: #151820;
+    --bg3: #1c2030;
+    --bg4: #242840;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --text: #e8eaf2;
+    --text2: #8b90a8;
+    --text3: #5a5f7a;
+    --accent: #6c63ff;
+    --accent2: #8b84ff;
+    --accent-bg: rgba(108,99,255,0.12);
+    --green: #22c987;
+    --green-bg: rgba(34,201,135,0.1);
+    --amber: #f59e0b;
+    --amber-bg: rgba(245,158,11,0.1);
+    --red: #ef4444;
+    --red-bg: rgba(239,68,68,0.1);
+    --blue: #3b9eff;
+    --blue-bg: rgba(59,158,255,0.1);
+    --r: 8px;
+    --r2: 12px;
+  }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; line-height: 1.5; }
+  input, select, textarea { background: var(--bg3); border: 1px solid var(--border2); color: var(--text); border-radius: var(--r); padding: 8px 12px; font-size: 13px; width: 100%; outline: none; font-family: inherit; }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(108,99,255,0.15); }
+  button { cursor: pointer; border: none; border-radius: var(--r); font-family: inherit; font-size: 13px; transition: all 0.15s; }
+  .btn-primary { background: var(--accent); color: #fff; padding: 9px 18px; font-weight: 500; }
+  .btn-primary:hover { background: var(--accent2); }
+  .btn-ghost { background: transparent; color: var(--text2); border: 1px solid var(--border2); padding: 7px 14px; }
+  .btn-ghost:hover { background: var(--bg3); color: var(--text); }
+  .btn-danger { background: var(--red-bg); color: var(--red); border: 1px solid rgba(239,68,68,0.2); padding: 7px 14px; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 20px; font-size: 11px; font-weight: 500; }
+  .badge-admin { background: var(--accent-bg); color: var(--accent2); }
+  .badge-member { background: var(--bg4); color: var(--text2); }
+  .badge-todo { background: var(--bg4); color: var(--text2); }
+  .badge-inprogress { background: var(--blue-bg); color: var(--blue); }
+  .badge-done { background: var(--green-bg); color: var(--green); }
+  .badge-overdue { background: var(--red-bg); color: var(--red); }
+  .card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--r2); }
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 20px; }
+  .modal { background: var(--bg2); border: 1px solid var(--border2); border-radius: var(--r2); padding: 28px; width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; }
+  .modal h3 { font-size: 16px; font-weight: 600; margin-bottom: 20px; color: var(--text); }
+  .field { margin-bottom: 16px; }
+  .field label { display: block; font-size: 12px; font-weight: 500; color: var(--text2); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .sidebar { width: 220px; background: var(--bg2); border-right: 1px solid var(--border); height: 100vh; position: fixed; left: 0; top: 0; display: flex; flex-direction: column; }
+  .sidebar-logo { padding: 20px 18px 16px; border-bottom: 1px solid var(--border); }
+  .sidebar-logo h1 { font-size: 17px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 8px; }
+  .sidebar-logo h1 span { color: var(--accent); }
+  .sidebar-nav { flex: 1; padding: 12px 10px; overflow-y: auto; }
+  .nav-section { margin-bottom: 8px; }
+  .nav-section-label { font-size: 10px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; padding: 6px 8px; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--r); color: var(--text2); cursor: pointer; transition: all 0.12s; font-size: 13px; width: 100%; background: transparent; border: none; text-align: left; font-family: inherit; }
+  .nav-item:hover { background: var(--bg3); color: var(--text); }
+  .nav-item.active { background: var(--accent-bg); color: var(--accent2); font-weight: 500; }
+  .nav-item svg { width: 16px; height: 16px; flex-shrink: 0; }
+  .sidebar-user { padding: 14px 16px; border-top: 1px solid var(--border); }
+  .sidebar-user .user-info { display: flex; align-items: center; gap: 10px; }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; flex-shrink: 0; }
+  .main { margin-left: 220px; min-height: 100vh; }
+  .topbar { background: var(--bg2); border-bottom: 1px solid var(--border); padding: 14px 28px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 10; }
+  .topbar h2 { font-size: 16px; font-weight: 600; color: var(--text); }
+  .content { padding: 24px 28px; }
+  .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px; }
+  .stat-card { padding: 16px 18px; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--r2); }
+  .stat-card .label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 500; margin-bottom: 8px; }
+  .stat-card .value { font-size: 28px; font-weight: 700; color: var(--text); line-height: 1; margin-bottom: 4px; }
+  .stat-card .sub { font-size: 12px; color: var(--text2); }
+  .task-row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); transition: background 0.1s; }
+  .task-row:last-child { border-bottom: none; }
+  .task-row:hover { background: var(--bg3); }
+  .task-title { flex: 1; font-size: 13px; color: var(--text); }
+  .task-meta { font-size: 11px; color: var(--text3); }
+  .priority-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .p-high { background: var(--red); }
+  .p-medium { background: var(--amber); }
+  .p-low { background: var(--green); }
+  .progress-bar { height: 5px; background: var(--bg4); border-radius: 3px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 3px; background: var(--accent); transition: width 0.3s; }
+  .tag { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 4px; font-size: 11px; background: var(--bg4); color: var(--text3); }
+  .empty-state { text-align: center; padding: 60px 20px; }
+  .empty-state p { color: var(--text3); font-size: 13px; margin-top: 8px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .kanban { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .kanban-col { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--r2); min-height: 300px; }
+  .kanban-col-header { padding: 14px 16px 12px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .kanban-col-title { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .kanban-task { background: var(--bg3); border: 1px solid var(--border); border-radius: var(--r); padding: 12px; margin: 10px 10px 0; cursor: pointer; transition: all 0.15s; }
+  .kanban-task:hover { border-color: var(--border2); background: var(--bg4); }
+  .kanban-task:last-child { margin-bottom: 10px; }
+  .search-bar { background: var(--bg3); border: 1px solid var(--border2); border-radius: var(--r); padding: 8px 14px; font-size: 13px; color: var(--text); width: 240px; outline: none; }
+  .search-bar:focus { border-color: var(--accent); }
+  .tab-bar { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+  .tab { padding: 10px 16px; font-size: 13px; color: var(--text3); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; background: transparent; border-top: none; border-left: none; border-right: none; font-family: inherit; transition: all 0.12s; }
+  .tab.active { color: var(--accent2); border-bottom-color: var(--accent); }
+  .tab:hover:not(.active) { color: var(--text2); }
+  .actions { display: flex; gap: 8px; align-items: center; }
+  select option { background: var(--bg3); }
+  .chip { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 20px; font-size: 12px; background: var(--bg3); color: var(--text2); margin: 2px; }
+  .overdue-tag { background: var(--red-bg); color: var(--red); }
+  .user-list-item { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+  .user-list-item:last-child { border-bottom: none; }
+  .check-circle { width: 20px; height: 20px; border: 2px solid var(--border2); border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: all 0.15s; }
+  .check-circle.checked { background: var(--green); border-color: var(--green); }
+  .check-circle svg { display: none; }
+  .check-circle.checked svg { display: block; }
+  .notification { position: fixed; top: 20px; right: 20px; background: var(--bg3); border: 1px solid var(--border2); border-radius: var(--r); padding: 12px 16px; font-size: 13px; color: var(--text); z-index: 999; animation: slideIn 0.2s ease; box-shadow: 0 4px 20px rgba(0,0,0,0.4); }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+  .pill-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+  .pill { padding: 5px 12px; border-radius: 20px; font-size: 12px; border: 1px solid var(--border2); color: var(--text2); cursor: pointer; background: transparent; font-family: inherit; transition: all 0.1s; }
+  .pill.active, .pill:hover { background: var(--accent-bg); border-color: rgba(108,99,255,0.3); color: var(--accent2); }
+  .project-card { padding: 18px; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--r2); cursor: pointer; transition: all 0.15s; }
+  .project-card:hover { border-color: var(--border2); background: var(--bg3); }
+  textarea { min-height: 80px; resize: vertical; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const APP_STATE = {
+  currentUser: null,
+  view: 'login',
+  modal: null,
+  activeProject: null,
+  activeTab: 'board',
+  filter: 'all',
+  search: '',
+  notification: null,
+  notifTimer: null,
+  users: [
+    { id: 1, name: 'Alice Chen', email: 'alice@taskflow.io', password: 'admin123', role: 'admin', color: '#6c63ff', initials: 'AC' },
+    { id: 2, name: 'Bob Kumar', email: 'bob@taskflow.io', password: 'member123', role: 'member', color: '#22c987', initials: 'BK' },
+    { id: 3, name: 'Sara Patel', email: 'sara@taskflow.io', password: 'member123', role: 'member', color: '#3b9eff', initials: 'SP' },
+    { id: 4, name: 'Dev Rao', email: 'dev@taskflow.io', password: 'member123', role: 'member', color: '#f59e0b', initials: 'DR' },
+  ],
+  projects: [
+    { id: 1, name: 'Website Redesign', description: 'Revamp the company website with modern UI', color: '#6c63ff', members: [1, 2, 3], adminId: 1, createdAt: '2025-04-01' },
+    { id: 2, name: 'Mobile App', description: 'Cross-platform mobile application launch', color: '#22c987', members: [1, 3, 4], adminId: 1, createdAt: '2025-04-15' },
+    { id: 3, name: 'API Integration', description: 'Third-party service integrations', color: '#3b9eff', members: [1, 2, 4], adminId: 1, createdAt: '2025-04-20' },
+  ],
+  tasks: [
+    { id: 1, projectId: 1, title: 'Design homepage wireframes', description: 'Create low and high fidelity mockups', assigneeId: 2, status: 'done', priority: 'high', dueDate: '2025-05-01', createdBy: 1, tags: ['design', 'ux'] },
+    { id: 2, projectId: 1, title: 'Implement hero section', description: 'Build the hero with animations', assigneeId: 3, status: 'inprogress', priority: 'high', dueDate: '2025-05-10', createdBy: 1, tags: ['frontend'] },
+    { id: 3, projectId: 1, title: 'SEO optimization', description: 'Meta tags, schema, performance', assigneeId: 2, status: 'todo', priority: 'medium', dueDate: '2025-05-20', createdBy: 1, tags: ['seo'] },
+    { id: 4, projectId: 1, title: 'Write content copy', description: 'Homepage and about page copy', assigneeId: null, status: 'todo', priority: 'low', dueDate: '2025-05-25', createdBy: 1, tags: ['content'] },
+    { id: 5, projectId: 2, title: 'Set up React Native project', description: 'Init RN project with navigation', assigneeId: 4, status: 'done', priority: 'high', dueDate: '2025-04-28', createdBy: 1, tags: ['setup'] },
+    { id: 6, projectId: 2, title: 'Auth screen UI', description: 'Login, signup, forgot password screens', assigneeId: 3, status: 'inprogress', priority: 'high', dueDate: '2025-05-08', createdBy: 1, tags: ['mobile', 'auth'] },
+    { id: 7, projectId: 2, title: 'Push notifications', description: 'FCM integration for push notifications', assigneeId: 4, status: 'todo', priority: 'medium', dueDate: '2025-05-30', createdBy: 1, tags: ['mobile'] },
+    { id: 8, projectId: 3, title: 'Stripe payment API', description: 'Payment gateway integration', assigneeId: 2, status: 'inprogress', priority: 'high', dueDate: '2025-05-05', createdBy: 1, tags: ['payments', 'api'] },
+    { id: 9, projectId: 3, title: 'SendGrid email service', description: 'Transactional email setup', assigneeId: 4, status: 'todo', priority: 'medium', dueDate: '2025-05-15', createdBy: 1, tags: ['email'] },
+    { id: 10, projectId: 3, title: 'OAuth2 setup', description: 'Google & GitHub OAuth', assigneeId: 2, status: 'done', priority: 'high', dueDate: '2025-04-25', createdBy: 1, tags: ['auth', 'api'] },
+  ],
+  nextTaskId: 11,
+  nextProjectId: 4,
+};
+
+let S = APP_STATE;
+
+function getUser(id) { return S.users.find(u => u.id === id); }
+function getProject(id) { return S.projects.find(p => p.id === id); }
+function getProjectTasks(pid) { return S.tasks.filter(t => t.projectId === pid); }
+function isOverdue(task) {
+  if (task.status === 'done') return false;
+  return task.dueDate && new Date(task.dueDate) < new Date();
+}
+
+function notify(msg) {
+  clearTimeout(S.notifTimer);
+  S.notification = msg;
+  render();
+  S.notifTimer = setTimeout(() => { S.notification = null; render(); }, 2800);
+}
+
+function formatDate(d) {
+  if (!d) return '—';
+  const date = new Date(d);
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+function getDashboardStats() {
+  const myTasks = S.tasks.filter(t => t.assigneeId === S.currentUser.id);
+  const total = myTasks.length;
+  const done = myTasks.filter(t => t.status === 'done').length;
+  const inprogress = myTasks.filter(t => t.status === 'inprogress').length;
+  const overdue = myTasks.filter(isOverdue).length;
+  const myProjects = S.projects.filter(p => p.members.includes(S.currentUser.id));
+  return { total, done, inprogress, overdue, projects: myProjects.length };
+}
+
+function avatar(user, size = 32) {
+  if (!user) {
+    return `<div class="avatar" style="width:${size}px;height:${size}px;background:#2c2f45;color:#5a5f7a;font-size:${size*0.37}px;">?</div>`;
+  }
+  return `<div class="avatar" style="width:${size}px;height:${size}px;background:${user.color}22;color:${user.color};font-size:${size*0.37}px;">${user.initials}</div>`;
+}
+
+function statusBadge(task) {
+  const s = task.status;
+  if (isOverdue(task)) return `<span class="badge badge-overdue">Overdue</span>`;
+  if (s === 'todo') return `<span class="badge badge-todo">To Do</span>`;
+  if (s === 'inprogress') return `<span class="badge badge-inprogress">In Progress</span>`;
+  if (s === 'done') return `<span class="badge badge-done">Done</span>`;
+  return '';
+}
+
+function priorityDot(p) {
+  return `<div class="priority-dot ${p === 'high' ? 'p-high' : p === 'medium' ? 'p-medium' : 'p-low'}" title="${p} priority"></div>`;
+}
+
+// ========== RENDERS ==========
+
+function renderLogin() {
+  const isSign = S.loginMode === 'signup';
+  return `
+  <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;">
+    <div style="width:100%;max-width:400px;">
+      <div style="text-align:center;margin-bottom:32px;">
+        <div style="font-size:28px;font-weight:800;margin-bottom:6px;"><span style="color:var(--accent)">Task</span>Flow</div>
+        <p style="color:var(--text2);font-size:13px;">Team collaboration & task management</p>
+      </div>
+      <div class="card" style="padding:28px;">
+        <div style="display:flex;gap:4px;margin-bottom:24px;background:var(--bg3);border-radius:var(--r);padding:4px;">
+          <button onclick="S.loginMode='login';render()" style="flex:1;padding:8px;border-radius:6px;font-size:13px;font-weight:500;transition:all 0.15s;${!isSign ? 'background:var(--accent);color:#fff;border:none;' : 'background:transparent;color:var(--text2);border:none;'}">Login</button>
+          <button onclick="S.loginMode='signup';render()" style="flex:1;padding:8px;border-radius:6px;font-size:13px;font-weight:500;transition:all 0.15s;${isSign ? 'background:var(--accent);color:#fff;border:none;' : 'background:transparent;color:var(--text2);border:none;'}">Sign Up</button>
+        </div>
+        ${isSign ? `
+          <div class="field"><label>Full Name</label><input id="su-name" placeholder="Your name" /></div>
+          <div class="field"><label>Email</label><input id="su-email" placeholder="you@company.com" /></div>
+          <div class="field"><label>Password</label><input id="su-pass" type="password" placeholder="Min 6 characters" /></div>
+          <div class="field"><label>Role</label>
+            <select id="su-role"><option value="member">Member</option><option value="admin">Admin</option></select>
+          </div>
+          <button class="btn-primary" style="width:100%;margin-top:4px;" onclick="doSignup()">Create Account</button>
+          <div style="margin-top:14px;padding:12px;background:var(--bg3);border-radius:var(--r);font-size:12px;color:var(--text2);">
+            Already have an account? Use <strong style="color:var(--text)">Login</strong> tab
+          </div>
+        ` : `
+          <div class="field"><label>Email</label><input id="l-email" placeholder="you@company.io" onkeydown="if(event.key==='Enter')doLogin()" /></div>
+          <div class="field"><label>Password</label><input id="l-pass" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')doLogin()" /></div>
+          <button class="btn-primary" style="width:100%;margin-top:4px;" onclick="doLogin()">Login</button>
+          <div style="margin-top:16px;padding:12px;background:var(--bg3);border-radius:var(--r);">
+            <div style="font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;">Demo accounts</div>
+            <div onclick="quickLogin(1)" style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;cursor:pointer;transition:background 0.1s;" onmouseover="this.style.background='var(--bg4)'" onmouseout="this.style.background='transparent'">
+              ${avatar(getUser(1), 24)}
+              <span style="font-size:12px;color:var(--text)">Alice Chen</span>
+              <span class="badge badge-admin" style="margin-left:auto">Admin</span>
+            </div>
+            <div onclick="quickLogin(2)" style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;cursor:pointer;transition:background 0.1s;" onmouseover="this.style.background='var(--bg4)'" onmouseout="this.style.background='transparent'">
+              ${avatar(getUser(2), 24)}
+              <span style="font-size:12px;color:var(--text)">Bob Kumar</span>
+              <span class="badge badge-member" style="margin-left:auto">Member</span>
+            </div>
+          </div>
+        `}
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderSidebar() {
+  const u = S.currentUser;
+  const isAdmin = u.role === 'admin';
+  const myProjects = S.projects.filter(p => p.members.includes(u.id));
+  return `
+  <div class="sidebar">
+    <div class="sidebar-logo">
+      <h1>⚡ <span>Task</span>Flow</h1>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">
+        <button class="nav-item ${S.view === 'dashboard' ? 'active' : ''}" onclick="navigate('dashboard')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          Dashboard
+        </button>
+        <button class="nav-item ${S.view === 'projects' ? 'active' : ''}" onclick="navigate('projects')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h4l2-3h6l2 3h4a1 1 0 011 1v11a1 1 0 01-1 1H3a1 1 0 01-1-1V8a1 1 0 011-1z"/></svg>
+          Projects
+        </button>
+        <button class="nav-item ${S.view === 'mytasks' ? 'active' : ''}" onclick="navigate('mytasks')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 12l2 2 4-4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18"/></svg>
+          My Tasks
+        </button>
+      </div>
+      ${myProjects.length ? `
+      <div class="nav-section">
+        <div class="nav-section-label">Projects</div>
+        ${myProjects.map(p => `
+          <button class="nav-item ${S.view === 'project' && S.activeProject === p.id ? 'active' : ''}" onclick="openProject(${p.id})">
+            <span style="width:8px;height:8px;border-radius:50%;background:${p.color};flex-shrink:0;display:inline-block;"></span>
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${p.name}</span>
+          </button>`).join('')}
+      </div>` : ''}
+      ${isAdmin ? `
+      <div class="nav-section">
+        <div class="nav-section-label">Admin</div>
+        <button class="nav-item ${S.view === 'team' ? 'active' : ''}" onclick="navigate('team')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 014-4h4"/><circle cx="17" cy="17" r="4"/><path d="M17 13v4l2 2"/></svg>
+          Team
+        </button>
+        <button class="nav-item ${S.view === 'allprojects' ? 'active' : ''}" onclick="navigate('allprojects')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
+          All Projects
+        </button>
+      </div>` : ''}
+    </nav>
+    <div class="sidebar-user">
+      <div class="user-info">
+        ${avatar(u, 34)}
+        <div style="overflow:hidden;">
+          <div style="font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${u.name}</div>
+          <div style="font-size:11px;color:var(--text3);">${u.role}</div>
+        </div>
+        <button onclick="logout()" style="background:transparent;border:none;color:var(--text3);cursor:pointer;margin-left:auto;padding:4px;" title="Logout">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16,17 21,12 16,7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderDashboard() {
+  const stats = getDashboardStats();
+  const u = S.currentUser;
+  const myTasks = S.tasks.filter(t => t.assigneeId === u.id).sort((a,b) => {
+    if (isOverdue(a) && !isOverdue(b)) return -1;
+    if (!isOverdue(a) && isOverdue(b)) return 1;
+    return 0;
+  }).slice(0, 8);
+
+  const recentActivity = S.tasks.filter(t => {
+    const proj = getProject(t.projectId);
+    return proj && proj.members.includes(u.id);
+  }).slice(0, 5);
+
+  return `
+  <div class="topbar">
+    <div>
+      <h2>Good ${new Date().getHours() < 12 ? 'morning' : 'afternoon'}, ${u.name.split(' ')[0]} 👋</h2>
+      <div style="font-size:12px;color:var(--text3);margin-top:1px;">${new Date().toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric' })}</div>
+    </div>
+    <div class="actions">
+      <button class="btn-primary" onclick="openModal('newTask')">+ New Task</button>
+    </div>
+  </div>
+  <div class="content">
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="label">My Tasks</div>
+        <div class="value">${stats.total}</div>
+        <div class="sub">assigned to you</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">In Progress</div>
+        <div class="value" style="color:var(--blue)">${stats.inprogress}</div>
+        <div class="sub">active right now</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Completed</div>
+        <div class="value" style="color:var(--green)">${stats.done}</div>
+        <div class="sub">tasks done</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Overdue</div>
+        <div class="value" style="color:${stats.overdue ? 'var(--red)' : 'var(--text)'}">${stats.overdue}</div>
+        <div class="sub">${stats.overdue ? 'needs attention!' : 'all on track'}</div>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+          <h3 style="font-size:14px;font-weight:600;">My Tasks</h3>
+          <button class="btn-ghost btn-sm" onclick="navigate('mytasks')">View all</button>
+        </div>
+        <div class="card" style="overflow:hidden;">
+          ${myTasks.length === 0 ? `<div class="empty-state"><p>No tasks assigned yet</p></div>` :
+            myTasks.map(t => {
+              const proj = getProject(t.projectId);
+              return `
+              <div class="task-row" onclick="openModal('taskDetail', ${t.id})">
+                <div class="check-circle ${t.status === 'done' ? 'checked' : ''}" onclick="event.stopPropagation();toggleDone(${t.id})">
+                  <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><polyline points="1.5,5 4,7.5 8.5,2" stroke="white" stroke-width="1.8" stroke-linecap="round"/></svg>
+                </div>
+                ${priorityDot(t.priority)}
+                <div style="flex:1;min-width:0;">
+                  <div class="task-title" style="${t.status === 'done' ? 'text-decoration:line-through;color:var(--text3)' : ''}">${t.title}</div>
+                  <div class="task-meta">${proj ? proj.name : ''} · Due ${formatDate(t.dueDate)}</div>
+                </div>
+                ${statusBadge(t)}
+              </div>`;
+            }).join('')}
+        </div>
+      </div>
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+          <h3 style="font-size:14px;font-weight:600;">My Projects</h3>
+          <button class="btn-ghost btn-sm" onclick="navigate('projects')">View all</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          ${S.projects.filter(p => p.members.includes(u.id)).map(p => {
+            const tasks = getProjectTasks(p.id);
+            const done = tasks.filter(t => t.status === 'done').length;
+            const pct = tasks.length ? Math.round(done / tasks.length * 100) : 0;
+            return `
+            <div class="project-card" onclick="openProject(${p.id})">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+                <div style="width:10px;height:10px;border-radius:50%;background:${p.color};flex-shrink:0;"></div>
+                <span style="font-size:13px;font-weight:500;">${p.name}</span>
+                <span style="margin-left:auto;font-size:11px;color:var(--text3);">${done}/${tasks.length}</span>
+              </div>
+              <div class="progress-bar">
+                <div class="progress-fill" style="width:${pct}%;background:${p.color};"></div>
+              </div>
+              <div style="margin-top:8px;display:flex;align-items:center;gap:4px;">
+                ${p.members.slice(0,4).map(mid => avatar(getUser(mid), 22)).join('')}
+                <span style="font-size:11px;color:var(--text3);margin-left:6px;">${p.members.length} members · ${pct}% done</span>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderProjects() {
+  const u = S.currentUser;
+  const isAdmin = u.role === 'admin';
+  const projs = isAdmin ? S.projects : S.projects.filter(p => p.members.includes(u.id));
+  return `
+  <div class="topbar">
+    <h2>Projects</h2>
+    ${isAdmin ? `<button class="btn-primary" onclick="openModal('newProject')">+ New Project</button>` : ''}
+  </div>
+  <div class="content">
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;">
+      ${projs.map(p => {
+        const tasks = getProjectTasks(p.id);
+        const done = tasks.filter(t => t.status === 'done').length;
+        const pct = tasks.length ? Math.round(done / tasks.length * 100) : 0;
+        const overdue = tasks.filter(isOverdue).length;
+        return `
+        <div class="project-card" onclick="openProject(${p.id})">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;">
+            <div style="width:12px;height:12px;border-radius:50%;background:${p.color};margin-top:2px;flex-shrink:0;"></div>
+            ${isAdmin ? `<button class="btn-ghost btn-sm" onclick="event.stopPropagation();openModal('editProject',${p.id})" style="padding:3px 8px;font-size:11px;">Edit</button>` : ''}
+          </div>
+          <div style="font-size:15px;font-weight:600;margin-bottom:4px;">${p.name}</div>
+          <div style="font-size:12px;color:var(--text3);margin-bottom:12px;">${p.description}</div>
+          <div class="progress-bar" style="margin-bottom:8px;"><div class="progress-fill" style="width:${pct}%;background:${p.color};"></div></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--text3);">
+            <span>${done}/${tasks.length} tasks</span>
+            ${overdue ? `<span style="color:var(--red)">${overdue} overdue</span>` : `<span>${pct}% complete</span>`}
+          </div>
+          <div style="margin-top:10px;display:flex;align-items:center;gap:4px;">
+            ${p.members.slice(0,5).map(mid => avatar(getUser(mid), 22)).join('')}
+            ${p.members.length > 5 ? `<span style="font-size:11px;color:var(--text3);">+${p.members.length-5}</span>` : ''}
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+  </div>`;
+}
+
+function renderMyTasks() {
+  const u = S.currentUser;
+  let tasks = S.tasks.filter(t => t.assigneeId === u.id);
+  if (S.filter === 'todo') tasks = tasks.filter(t => t.status === 'todo');
+  if (S.filter === 'inprogress') tasks = tasks.filter(t => t.status === 'inprogress');
+  if (S.filter === 'done') tasks = tasks.filter(t => t.status === 'done');
+  if (S.filter === 'overdue') tasks = tasks.filter(isOverdue);
+  if (S.search) tasks = tasks.filter(t => t.title.toLowerCase().includes(S.search.toLowerCase()));
+  return `
+  <div class="topbar">
+    <h2>My Tasks</h2>
+    <div class="actions">
+      <input class="search-bar" placeholder="Search tasks..." value="${S.search}" oninput="S.search=this.value;render()" />
+      <button class="btn-primary" onclick="openModal('newTask')">+ New Task</button>
+    </div>
+  </div>
+  <div class="content">
+    <div class="pill-bar">
+      ${['all','todo','inprogress','done','overdue'].map(f => `
+        <button class="pill ${S.filter === f ? 'active' : ''}" onclick="S.filter='${f}';render()">${f === 'inprogress' ? 'In Progress' : f.charAt(0).toUpperCase()+f.slice(1)}</button>
+      `).join('')}
+    </div>
+    <div class="card" style="overflow:hidden;">
+      ${tasks.length === 0 ? `<div class="empty-state"><p>No tasks found</p></div>` :
+        tasks.map(t => {
+          const proj = getProject(t.projectId);
+          return `
+          <div class="task-row" onclick="openModal('taskDetail',${t.id})">
+            <div class="check-circle ${t.status === 'done' ? 'checked' : ''}" onclick="event.stopPropagation();toggleDone(${t.id})">
+              <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><polyline points="1.5,5 4,7.5 8.5,2" stroke="white" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </div>
+            ${priorityDot(t.priority)}
+            <div style="flex:1;min-width:0;">
+              <div class="task-title" style="${t.status === 'done' ? 'text-decoration:line-through;color:var(--text3)' : ''}">${t.title}</div>
+              <div class="task-meta">${proj ? proj.name : ''} · Due ${formatDate(t.dueDate)}</div>
+            </div>
+            ${statusBadge(t)}
+            <div style="font-size:11px;color:var(--text3);min-width:60px;text-align:right;">${t.priority}</div>
+          </div>`;
+        }).join('')}
+    </div>
+  </div>`;
+}
+
+function renderProject() {
+  const proj = getProject(S.activeProject);
+  if (!proj) return '<div style="padding:40px;text-align:center;color:var(--text3)">Project not found</div>';
+  const u = S.currentUser;
+  const isAdmin = u.role === 'admin' || proj.adminId === u.id;
+  const tasks = getProjectTasks(proj.id);
+  const tab = S.activeTab;
+
+  const todoTasks = tasks.filter(t => t.status === 'todo');
+  const inprogressTasks = tasks.filter(t => t.status === 'inprogress');
+  const doneTasks = tasks.filter(t => t.status === 'done');
+
+  return `
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div style="width:10px;height:10px;border-radius:50%;background:${proj.color};"></div>
+      <h2>${proj.name}</h2>
+      <span style="font-size:12px;color:var(--text3);">${tasks.length} tasks</span>
+    </div>
+    <div class="actions">
+      ${isAdmin ? `<button class="btn-ghost" onclick="openModal('editProject',${proj.id})">Settings</button>` : ''}
+      <button class="btn-primary" onclick="openModal('newTask',${proj.id})">+ Add Task</button>
+    </div>
+  </div>
+  <div class="content">
+    <div class="tab-bar">
+      ${['board','list','members'].map(t => `<button class="tab ${tab===t?'active':''}" onclick="S.activeTab='${t}';render()">${t.charAt(0).toUpperCase()+t.slice(1)}</button>`).join('')}
+    </div>
+    ${tab === 'board' ? renderKanban(proj, todoTasks, inprogressTasks, doneTasks) : ''}
+    ${tab === 'list' ? renderTaskList(proj, tasks, isAdmin) : ''}
+    ${tab === 'members' ? renderMembers(proj, isAdmin) : ''}
+  </div>`;
+}
+
+function renderKanban(proj, todo, inprog, done) {
+  const col = (title, tasks, status, color) => `
+  <div class="kanban-col">
+    <div class="kanban-col-header">
+      <div class="kanban-col-title">
+        <span style="width:8px;height:8px;border-radius:50%;background:${color};"></span>
+        ${title}
+      </div>
+      <span style="font-size:12px;color:var(--text3);">${tasks.length}</span>
+    </div>
+    ${tasks.map(t => {
+      const assignee = getUser(t.assigneeId);
+      return `
+      <div class="kanban-task" onclick="openModal('taskDetail',${t.id})">
+        <div style="display:flex;align-items:flex-start;gap:8px;margin-bottom:8px;">
+          ${priorityDot(t.priority)}
+          <span style="font-size:13px;font-weight:500;line-height:1.3;flex:1;">${t.title}</span>
+        </div>
+        ${t.tags && t.tags.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;">${t.tags.map(tag => `<span class="tag">${tag}</span>`).join('')}</div>` : ''}
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          ${assignee ? avatar(assignee, 22) : `<span></span>`}
+          <span style="font-size:11px;color:${isOverdue(t) ? 'var(--red)' : 'var(--text3)'};">${formatDate(t.dueDate)}</span>
+        </div>
+      </div>`;
+    }).join('')}
+  </div>`;
+  return `<div class="kanban">
+    ${col('To Do', todo, 'todo', '#5a5f7a')}
+    ${col('In Progress', inprog, 'inprogress', '#3b9eff')}
+    ${col('Done', done, 'done', '#22c987')}
+  </div>`;
+}
+
+function renderTaskList(proj, tasks, isAdmin) {
+  return `<div class="card" style="overflow:hidden;">
+    ${tasks.length === 0 ? `<div class="empty-state"><p>No tasks yet. Add the first one!</p></div>` :
+      tasks.map(t => {
+        const assignee = getUser(t.assigneeId);
+        return `
+        <div class="task-row" onclick="openModal('taskDetail',${t.id})">
+          <div class="check-circle ${t.status === 'done' ? 'checked' : ''}" onclick="event.stopPropagation();toggleDone(${t.id})">
+            <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><polyline points="1.5,5 4,7.5 8.5,2" stroke="white" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </div>
+          ${priorityDot(t.priority)}
+          <div style="flex:1;min-width:0;">
+            <div class="task-title" style="${t.status === 'done' ? 'text-decoration:line-through;color:var(--text3)' : ''}">${t.title}</div>
+            ${t.tags && t.tags.length ? `<div style="display:flex;gap:4px;margin-top:3px;">${t.tags.map(tag => `<span class="tag">${tag}</span>`).join('')}</div>` : ''}
+          </div>
+          ${assignee ? `<div style="display:flex;align-items:center;gap:6px;">${avatar(assignee, 22)}<span style="font-size:12px;color:var(--text2);">${assignee.name.split(' ')[0]}</span></div>` : `<span style="font-size:12px;color:var(--text3);">Unassigned</span>`}
+          <span style="font-size:11px;color:${isOverdue(t) ? 'var(--red)' : 'var(--text3)'};">${formatDate(t.dueDate)}</span>
+          ${statusBadge(t)}
+          ${isAdmin ? `<button class="btn-danger btn-sm" onclick="event.stopPropagation();deleteTask(${t.id})">Delete</button>` : ''}
+        </div>`;
+      }).join('')}
+  </div>`;
+}
+
+function renderMembers(proj, isAdmin) {
+  return `<div class="card" style="overflow:hidden;">
+    ${proj.members.map(mid => {
+      const u = getUser(mid);
+      if (!u) return '';
+      const taskCount = S.tasks.filter(t => t.projectId === proj.id && t.assigneeId === mid).length;
+      const doneCount = S.tasks.filter(t => t.projectId === proj.id && t.assigneeId === mid && t.status === 'done').length;
+      return `
+      <div class="user-list-item">
+        ${avatar(u, 36)}
+        <div style="flex:1;">
+          <div style="font-size:13px;font-weight:500;">${u.name}</div>
+          <div style="font-size:11px;color:var(--text3);">${u.email} · ${taskCount} tasks (${doneCount} done)</div>
+        </div>
+        <span class="badge ${u.role === 'admin' ? 'badge-admin' : 'badge-member'}">${u.role}</span>
+        ${isAdmin && mid !== S.currentUser.id ? `<button class="btn-danger btn-sm" onclick="removeMember(${proj.id},${mid})">Remove</button>` : ''}
+      </div>`;
+    }).join('')}
+    ${isAdmin ? `
+    <div style="padding:12px 14px;">
+      <div style="font-size:12px;font-weight:500;color:var(--text3);margin-bottom:8px;">Add member</div>
+      <div style="display:flex;gap:8px;">
+        <select id="add-member-select" style="flex:1;">
+          <option value="">Select user...</option>
+          ${S.users.filter(u => !proj.members.includes(u.id)).map(u => `<option value="${u.id}">${u.name} (${u.role})</option>`).join('')}
+        </select>
+        <button class="btn-primary" onclick="addMember(${proj.id})">Add</button>
+      </div>
+    </div>` : ''}
+  </div>`;
+}
+
+function renderTeam() {
+  return `
+  <div class="topbar">
+    <h2>Team</h2>
+    <button class="btn-primary" onclick="openModal('inviteUser')">+ Invite Member</button>
+  </div>
+  <div class="content">
+    <div class="card" style="overflow:hidden;">
+      ${S.users.map(u => {
+        const myTasks = S.tasks.filter(t => t.assigneeId === u.id);
+        const done = myTasks.filter(t => t.status === 'done').length;
+        const projects = S.projects.filter(p => p.members.includes(u.id));
+        return `
+        <div class="user-list-item">
+          ${avatar(u, 38)}
+          <div style="flex:1;">
+            <div style="font-size:13px;font-weight:500;">${u.name}</div>
+            <div style="font-size:11px;color:var(--text3);">${u.email}</div>
+          </div>
+          <div style="text-align:center;min-width:60px;">
+            <div style="font-size:14px;font-weight:600;">${myTasks.length}</div>
+            <div style="font-size:10px;color:var(--text3);">tasks</div>
+          </div>
+          <div style="text-align:center;min-width:60px;">
+            <div style="font-size:14px;font-weight:600;color:var(--green)">${done}</div>
+            <div style="font-size:10px;color:var(--text3);">done</div>
+          </div>
+          <div style="text-align:center;min-width:60px;">
+            <div style="font-size:14px;font-weight:600;color:var(--accent2)">${projects.length}</div>
+            <div style="font-size:10px;color:var(--text3);">projects</div>
+          </div>
+          <span class="badge ${u.role === 'admin' ? 'badge-admin' : 'badge-member'}">${u.role}</span>
+          ${u.id !== S.currentUser.id ? `
+          <select onchange="changeRole(${u.id},this.value)" style="width:auto;padding:5px 8px;font-size:12px;">
+            <option ${u.role === 'member' ? 'selected' : ''} value="member">Member</option>
+            <option ${u.role === 'admin' ? 'selected' : ''} value="admin">Admin</option>
+          </select>` : `<span style="font-size:12px;color:var(--text3);">(You)</span>`}
+        </div>`;
+      }).join('')}
+    </div>
+  </div>`;
+}
+
+function renderAllProjects() {
+  return `
+  <div class="topbar">
+    <h2>All Projects</h2>
+    <button class="btn-primary" onclick="openModal('newProject')">+ New Project</button>
+  </div>
+  <div class="content">
+    ${renderProjectsGrid(S.projects)}
+  </div>`;
+}
+
+function renderProjectsGrid(projs) {
+  return `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;">
+    ${projs.map(p => {
+      const tasks = getProjectTasks(p.id);
+      const done = tasks.filter(t => t.status === 'done').length;
+      const pct = tasks.length ? Math.round(done / tasks.length * 100) : 0;
+      const overdue = tasks.filter(isOverdue).length;
+      const admin = getUser(p.adminId);
+      return `
+      <div class="project-card" onclick="openProject(${p.id})">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div style="width:10px;height:10px;border-radius:50%;background:${p.color};"></div>
+            <span style="font-size:14px;font-weight:600;">${p.name}</span>
+          </div>
+          <button class="btn-ghost btn-sm" onclick="event.stopPropagation();openModal('editProject',${p.id})" style="padding:3px 8px;font-size:11px;">Edit</button>
+        </div>
+        <p style="font-size:12px;color:var(--text3);margin-bottom:12px;">${p.description}</p>
+        <div class="progress-bar" style="margin-bottom:8px;"><div class="progress-fill" style="width:${pct}%;background:${p.color};"></div></div>
+        <div style="font-size:11px;color:var(--text3);display:flex;justify-content:space-between;margin-bottom:10px;">
+          <span>${done}/${tasks.length} tasks · ${pct}%</span>
+          ${overdue ? `<span style="color:var(--red)">⚠ ${overdue} overdue</span>` : ''}
+        </div>
+        <div style="display:flex;align-items:center;gap:4px;">
+          ${p.members.slice(0,5).map(mid => avatar(getUser(mid), 20)).join('')}
+          <span style="font-size:11px;color:var(--text3);margin-left:4px;">${p.members.length} members</span>
+        </div>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+// ========== MODALS ==========
+
+function renderModal() {
+  if (!S.modal) return '';
+  const { type, data } = S.modal;
+  let content = '';
+
+  if (type === 'newTask') {
+    const pid = data;
+    const userProjects = S.projects.filter(p => p.members.includes(S.currentUser.id));
+    content = `
+    <h3>Create New Task</h3>
+    <div class="field"><label>Title *</label><input id="m-title" placeholder="Task title" /></div>
+    <div class="field"><label>Description</label><textarea id="m-desc" placeholder="What needs to be done?"></textarea></div>
+    <div class="field"><label>Project *</label>
+      <select id="m-proj">
+        ${userProjects.map(p => `<option value="${p.id}" ${p.id === pid ? 'selected' : ''}>${p.name}</option>`).join('')}
+      </select>
+    </div>
+    <div class="grid-2">
+      <div class="field"><label>Priority</label>
+        <select id="m-priority"><option value="high">High</option><option value="medium" selected>Medium</option><option value="low">Low</option></select>
+      </div>
+      <div class="field"><label>Due Date</label><input id="m-due" type="date" /></div>
+    </div>
+    <div class="field"><label>Assign To</label>
+      <select id="m-assign">
+        <option value="">Unassigned</option>
+        ${S.users.map(u => `<option value="${u.id}">${u.name}</option>`).join('')}
+      </select>
+    </div>
+    <div class="field"><label>Tags (comma separated)</label><input id="m-tags" placeholder="design, frontend, api" /></div>
+    <div style="display:flex;gap:8px;margin-top:4px;">
+      <button class="btn-primary" onclick="createTask()">Create Task</button>
+      <button class="btn-ghost" onclick="closeModal()">Cancel</button>
+    </div>`;
+  }
+
+  if (type === 'taskDetail') {
+    const t = S.tasks.find(x => x.id === data);
+    if (!t) return '';
+    const proj = getProject(t.projectId);
+    const assignee = getUser(t.assigneeId);
+    const canEdit = S.currentUser.role === 'admin' || t.createdBy === S.currentUser.id || t.assigneeId === S.currentUser.id;
+    content = `
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:20px;">
+      <h3 style="margin:0;">${t.title}</h3>
+      ${statusBadge(t)}
+    </div>
+    ${t.description ? `<p style="font-size:13px;color:var(--text2);margin-bottom:16px;line-height:1.6;">${t.description}</p>` : ''}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px;">
+      <div style="background:var(--bg3);border-radius:var(--r);padding:12px;">
+        <div style="font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);margin-bottom:4px;">Project</div>
+        <div style="font-size:13px;font-weight:500;">${proj ? proj.name : '—'}</div>
+      </div>
+      <div style="background:var(--bg3);border-radius:var(--r);padding:12px;">
+        <div style="font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);margin-bottom:4px;">Assignee</div>
+        <div style="display:flex;align-items:center;gap:6px;">${assignee ? `${avatar(assignee, 20)}<span style="font-size:13px;font-weight:500;">${assignee.name}</span>` : `<span style="font-size:13px;color:var(--text3);">Unassigned</span>`}</div>
+      </div>
+      <div style="background:var(--bg3);border-radius:var(--r);padding:12px;">
+        <div style="font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);margin-bottom:4px;">Priority</div>
+        <div style="display:flex;align-items:center;gap:6px;">${priorityDot(t.priority)}<span style="font-size:13px;font-weight:500;text-transform:capitalize;">${t.priority}</span></div>
+      </div>
+      <div style="background:var(--bg3);border-radius:var(--r);padding:12px;">
+        <div style="font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);margin-bottom:4px;">Due Date</div>
+        <div style="font-size:13px;font-weight:500;color:${isOverdue(t) ? 'var(--red)' : 'var(--text)'};">${formatDate(t.dueDate)}</div>
+      </div>
+    </div>
+    ${t.tags && t.tags.length ? `<div style="margin-bottom:16px;display:flex;flex-wrap:wrap;gap:5px;">${t.tags.map(tag => `<span class="tag">${tag}</span>`).join('')}</div>` : ''}
+    ${canEdit ? `
+    <div style="border-top:1px solid var(--border);padding-top:16px;margin-bottom:16px;">
+      <div style="font-size:12px;font-weight:500;color:var(--text3);margin-bottom:8px;text-transform:uppercase;letter-spacing:.05em;">Update Status</div>
+      <div style="display:flex;gap:6px;">
+        ${['todo','inprogress','done'].map(s => `<button onclick="updateStatus(${t.id},'${s}')" style="flex:1;padding:8px;border-radius:var(--r);font-size:12px;font-weight:500;border:1px solid ${t.status===s ? 'transparent' : 'var(--border2)'};background:${t.status===s ? (s==='done'?'var(--green-bg)':s==='inprogress'?'var(--blue-bg)':'var(--bg4)') : 'transparent'};color:${t.status===s ? (s==='done'?'var(--green)':s==='inprogress'?'var(--blue)':'var(--text2)') : 'var(--text3)'};cursor:pointer;">${s === 'inprogress' ? 'In Progress' : s.charAt(0).toUpperCase()+s.slice(1)}</button>`).join('')}
+      </div>
+      <div style="font-size:12px;font-weight:500;color:var(--text3);margin:12px 0 8px;text-transform:uppercase;letter-spacing:.05em;">Reassign</div>
+      <div style="display:flex;gap:8px;">
+        <select id="reassign-select" style="flex:1;">
+          <option value="">Unassigned</option>
+          ${S.users.map(u => `<option value="${u.id}" ${t.assigneeId === u.id ? 'selected' : ''}>${u.name}</option>`).join('')}
+        </select>
+        <button class="btn-primary btn-sm" onclick="reassignTask(${t.id})">Update</button>
+      </div>
+    </div>` : ''}
+    <button class="btn-ghost" onclick="closeModal()">Close</button>`;
+  }
+
+  if (type === 'newProject') {
+    content = `
+    <h3>New Project</h3>
+    <div class="field"><label>Name *</label><input id="np-name" placeholder="Project name" /></div>
+    <div class="field"><label>Description</label><textarea id="np-desc" placeholder="What is this project about?" style="min-height:60px;"></textarea></div>
+    <div class="field"><label>Color</label>
+      <div style="display:flex;gap:8px;margin-top:4px;">
+        ${['#6c63ff','#22c987','#3b9eff','#f59e0b','#ef4444','#ec4899','#14b8a6'].map(c => `
+          <div onclick="S._projColor='${c}';render();setTimeout(()=>document.getElementById('np-name')&&document.getElementById('np-name').focus(),0)" 
+               style="width:28px;height:28px;border-radius:50%;background:${c};cursor:pointer;border:3px solid ${S._projColor===c?'white':'transparent'};transition:border 0.1s;"></div>
+        `).join('')}
+      </div>
+    </div>
+    <div class="field"><label>Add Members</label>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        ${S.users.map(u => `
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;text-transform:none;">
+          <input type="checkbox" id="npm-${u.id}" ${u.id === S.currentUser.id ? 'checked disabled' : ''} style="width:auto;" />
+          ${avatar(u, 22)}
+          <span style="font-size:13px;color:var(--text);">${u.name}</span>
+          <span class="badge ${u.role === 'admin' ? 'badge-admin' : 'badge-member'}">${u.role}</span>
+        </label>`).join('')}
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:4px;">
+      <button class="btn-primary" onclick="createProject()">Create Project</button>
+      <button class="btn-ghost" onclick="closeModal()">Cancel</button>
+    </div>`;
+  }
+
+  if (type === 'editProject') {
+    const proj = getProject(data);
+    if (!proj) return '';
+    content = `
+    <h3>Edit Project</h3>
+    <div class="field"><label>Name</label><input id="ep-name" value="${proj.name}" /></div>
+    <div class="field"><label>Description</label><textarea id="ep-desc" style="min-height:60px;">${proj.description}</textarea></div>
+    <div style="display:flex;gap:8px;margin-top:12px;justify-content:space-between;">
+      <div style="display:flex;gap:8px;">
+        <button class="btn-primary" onclick="updateProject(${proj.id})">Save</button>
+        <button class="btn-ghost" onclick="closeModal()">Cancel</button>
+      </div>
+      <button class="btn-danger" onclick="deleteProject(${proj.id})">Delete Project</button>
+    </div>`;
+  }
+
+  if (type === 'inviteUser') {
+    content = `
+    <h3>Invite Team Member</h3>
+    <div class="field"><label>Full Name *</label><input id="inv-name" placeholder="Full name" /></div>
+    <div class="field"><label>Email *</label><input id="inv-email" placeholder="email@company.com" /></div>
+    <div class="field"><label>Role</label>
+      <select id="inv-role"><option value="member">Member</option><option value="admin">Admin</option></select>
+    </div>
+    <div class="field"><label>Temporary Password *</label><input id="inv-pass" placeholder="Set a password for them" /></div>
+    <div style="display:flex;gap:8px;margin-top:4px;">
+      <button class="btn-primary" onclick="inviteUser()">Add to Team</button>
+      <button class="btn-ghost" onclick="closeModal()">Cancel</button>
+    </div>`;
+  }
+
+  return `
+  <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+    <div class="modal">${content}</div>
+  </div>`;
+}
+
+// ========== ACTIONS ==========
+
+function navigate(view) {
+  S.view = view;
+  S.activeProject = null;
+  S.filter = 'all';
+  S.search = '';
+  render();
+}
+
+function openProject(id) {
+  S.view = 'project';
+  S.activeProject = id;
+  S.activeTab = 'board';
+  render();
+}
+
+function openModal(type, data) {
+  S._projColor = '#6c63ff';
+  S.modal = { type, data };
+  render();
+}
+
+function closeModal() {
+  S.modal = null;
+  render();
+}
+
+function doLogin() {
+  const email = document.getElementById('l-email').value.trim();
+  const pass = document.getElementById('l-pass').value;
+  const user = S.users.find(u => u.email === email && u.password === pass);
+  if (user) {
+    S.currentUser = user;
+    S.view = 'dashboard';
+    render();
+  } else {
+    document.getElementById('l-email').style.borderColor = 'var(--red)';
+    setTimeout(() => { const el = document.getElementById('l-email'); if (el) el.style.borderColor = ''; }, 1500);
+  }
+}
+
+function quickLogin(id) {
+  S.currentUser = S.users.find(u => u.id === id);
+  S.view = 'dashboard';
+  render();
+}
+
+function doSignup() {
+  const name = document.getElementById('su-name').value.trim();
+  const email = document.getElementById('su-email').value.trim();
+  const pass = document.getElementById('su-pass').value;
+  const role = document.getElementById('su-role').value;
+  if (!name || !email || pass.length < 6) { notify('Please fill all fields (password min 6 chars)'); return; }
+  if (S.users.find(u => u.email === email)) { notify('Email already registered'); return; }
+  const colors = ['#6c63ff','#22c987','#3b9eff','#f59e0b','#ec4899'];
+  const initials = name.split(' ').map(n => n[0]).join('').slice(0,2).toUpperCase();
+  const newUser = { id: S.users.length + 1, name, email, password: pass, role, color: colors[S.users.length % colors.length], initials };
+  S.users.push(newUser);
+  S.currentUser = newUser;
+  S.view = 'dashboard';
+  notify('Welcome to TaskFlow, ' + name.split(' ')[0] + '!');
+  render();
+}
+
+function logout() {
+  S.currentUser = null;
+  S.view = 'login';
+  S.modal = null;
+  render();
+}
+
+function createTask() {
+  const title = document.getElementById('m-title').value.trim();
+  const projId = parseInt(document.getElementById('m-proj').value);
+  const priority = document.getElementById('m-priority').value;
+  const due = document.getElementById('m-due').value;
+  const assigneeId = document.getElementById('m-assign').value;
+  const desc = document.getElementById('m-desc').value.trim();
+  const tagsRaw = document.getElementById('m-tags').value;
+  if (!title) { notify('Task title is required'); return; }
+  const tags = tagsRaw ? tagsRaw.split(',').map(t => t.trim()).filter(Boolean) : [];
+  const task = {
+    id: S.nextTaskId++, projectId: projId, title, description: desc,
+    assigneeId: assigneeId ? parseInt(assigneeId) : null, status: 'todo',
+    priority, dueDate: due || null, createdBy: S.currentUser.id, tags
+  };
+  S.tasks.push(task);
+  closeModal();
+  notify('Task created: ' + title);
+}
+
+function createProject() {
+  const name = document.getElementById('np-name').value.trim();
+  const desc = document.getElementById('np-desc').value.trim();
+  if (!name) { notify('Project name required'); return; }
+  const members = S.users.filter(u => document.getElementById('npm-' + u.id) && document.getElementById('npm-' + u.id).checked).map(u => u.id);
+  if (!members.includes(S.currentUser.id)) members.push(S.currentUser.id);
+  const proj = { id: S.nextProjectId++, name, description: desc, color: S._projColor || '#6c63ff', members, adminId: S.currentUser.id, createdAt: new Date().toISOString().slice(0,10) };
+  S.projects.push(proj);
+  closeModal();
+  notify('Project created: ' + name);
+  openProject(proj.id);
+}
+
+function updateProject(id) {
+  const proj = getProject(id);
+  if (!proj) return;
+  proj.name = document.getElementById('ep-name').value.trim() || proj.name;
+  proj.description = document.getElementById('ep-desc').value.trim();
+  closeModal();
+  notify('Project updated');
+}
+
+function deleteProject(id) {
+  if (!confirm('Delete this project and all its tasks?')) return;
+  S.projects = S.projects.filter(p => p.id !== id);
+  S.tasks = S.tasks.filter(t => t.projectId !== id);
+  closeModal();
+  navigate('projects');
+  notify('Project deleted');
+}
+
+function deleteTask(id) {
+  if (!confirm('Delete this task?')) return;
+  S.tasks = S.tasks.filter(t => t.id !== id);
+  render();
+  notify('Task deleted');
+}
+
+function toggleDone(id) {
+  const t = S.tasks.find(x => x.id === id);
+  if (t) { t.status = t.status === 'done' ? 'todo' : 'done'; render(); }
+}
+
+function updateStatus(id, status) {
+  const t = S.tasks.find(x => x.id === id);
+  if (t) { t.status = status; render(); }
+}
+
+function reassignTask(id) {
+  const t = S.tasks.find(x => x.id === id);
+  const sel = document.getElementById('reassign-select');
+  if (t && sel) {
+    t.assigneeId = sel.value ? parseInt(sel.value) : null;
+    render();
+    notify('Task reassigned');
+  }
+}
+
+function addMember(projId) {
+  const sel = document.getElementById('add-member-select');
+  if (!sel || !sel.value) return;
+  const proj = getProject(projId);
+  const uid = parseInt(sel.value);
+  if (proj && !proj.members.includes(uid)) {
+    proj.members.push(uid);
+    render();
+    notify('Member added');
+  }
+}
+
+function removeMember(projId, uid) {
+  const proj = getProject(projId);
+  if (proj) {
+    proj.members = proj.members.filter(m => m !== uid);
+    render();
+    notify('Member removed');
+  }
+}
+
+function changeRole(uid, role) {
+  const u = S.users.find(x => x.id === uid);
+  if (u) { u.role = role; render(); notify('Role updated'); }
+}
+
+function inviteUser() {
+  const name = document.getElementById('inv-name').value.trim();
+  const email = document.getElementById('inv-email').value.trim();
+  const role = document.getElementById('inv-role').value;
+  const pass = document.getElementById('inv-pass').value;
+  if (!name || !email || !pass) { notify('All fields required'); return; }
+  if (S.users.find(u => u.email === email)) { notify('Email already exists'); return; }
+  const colors = ['#6c63ff','#22c987','#3b9eff','#f59e0b','#ec4899'];
+  const initials = name.split(' ').map(n => n[0]).join('').slice(0,2).toUpperCase();
+  S.users.push({ id: S.users.length + 1, name, email, password: pass, role, color: colors[S.users.length % colors.length], initials });
+  closeModal();
+  notify('Invited ' + name + ' to the team!');
+}
+
+// ========== MAIN RENDER ==========
+
+function render() {
+  const app = document.getElementById('app');
+  if (!S.currentUser) {
+    app.innerHTML = renderLogin() + (S.notification ? `<div class="notification">${S.notification}</div>` : '');
+    return;
+  }
+
+  let mainContent = '';
+  if (S.view === 'dashboard') mainContent = renderDashboard();
+  else if (S.view === 'projects') mainContent = renderProjects();
+  else if (S.view === 'mytasks') mainContent = renderMyTasks();
+  else if (S.view === 'project') mainContent = renderProject();
+  else if (S.view === 'team') mainContent = renderTeam();
+  else if (S.view === 'allprojects') mainContent = renderAllProjects();
+
+  app.innerHTML = `
+    ${renderSidebar()}
+    <div class="main">${mainContent}</div>
+    ${renderModal()}
+    ${S.notification ? `<div class="notification">${S.notification}</div>` : ''}
+  `;
+}
+
+S.loginMode = 'login';
+render();
+</script>
+</body>
+</html>
